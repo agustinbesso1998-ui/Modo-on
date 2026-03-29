@@ -3600,6 +3600,109 @@ function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
+
+// ============================================
+// BACKUP — EXPORTAR / IMPORTAR
+// ============================================
+function exportData() {
+  const allData = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    allData[key] = localStorage.getItem(key);
+  }
+  const json = JSON.stringify(allData, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `modo-on-backup-${todayKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('💾 Backup exportado');
+}
+
+function importData() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        Object.keys(data).forEach(key => localStorage.setItem(key, data[key]));
+        showToast('✅ Datos restaurados');
+        setTimeout(() => location.reload(), 1200);
+      } catch {
+        showToast('❌ Archivo inválido');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
 </script>
+
+<!-- Backup button — sutil, fijo abajo a la derecha -->
+<div style="
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+" id="backup-widget">
+  <div id="backup-menu" style="display:none; flex-direction:column; gap:5px; align-items:flex-end;">
+    <button onclick="exportData()" style="
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      color: var(--text2);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 7px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+    ">↓ exportar backup</button>
+    <button onclick="importData()" style="
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      color: var(--text2);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 7px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+    ">↑ restaurar backup</button>
+  </div>
+  <button onclick="
+    const m = document.getElementById('backup-menu');
+    m.style.display = m.style.display === 'none' ? 'flex' : 'none';
+  " style="
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text3);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+  " onmouseenter="this.style.opacity='1'" onmouseleave="this.style.opacity='0.5'"
+     ontouchstart="this.style.opacity='1'" ontouchend="this.style.opacity='0.5'"
+  >💾</button>
+</div>
+
 </body>
 </html>
